@@ -210,10 +210,13 @@ class MainActivity : Activity() {
     }
 
     private fun zoneCard(index: Int, routine: Routine): View {
+        val done = Store.doneZoneToday(this, index)
         val box = LinearLayout(this)
         box.orientation = LinearLayout.VERTICAL
         box.gravity = Gravity.CENTER_HORIZONTAL
-        box.setBackgroundResource(R.drawable.zone_card_bg)
+        box.setBackgroundResource(
+            if (done) R.drawable.zone_card_done_bg else R.drawable.zone_card_bg
+        )
         box.setPadding(dp(12), dp(16), dp(12), dp(16))
         box.minimumHeight = dp(170)
         box.isClickable = true
@@ -221,6 +224,7 @@ class MainActivity : Activity() {
         val icon = ImageView(this)
         icon.setImageResource(routine.iconRes)
         icon.scaleType = ImageView.ScaleType.FIT_CENTER
+        icon.alpha = if (done) 0.5f else 1f
         box.addView(icon, LinearLayout.LayoutParams(dp(72), dp(72)))
 
         val name = TextView(this)
@@ -229,6 +233,7 @@ class MainActivity : Activity() {
         name.setTextColor(getColor(R.color.text))
         name.setTypeface(name.typeface, android.graphics.Typeface.BOLD)
         name.gravity = Gravity.CENTER
+        name.alpha = if (done) 0.6f else 1f
         name.setPadding(0, dp(6), 0, 0)
         box.addView(name)
 
@@ -239,7 +244,18 @@ class MainActivity : Activity() {
         sub.gravity = Gravity.CENTER
         box.addView(sub)
 
-        if (index == Store.mainZone(this) && !Store.doneZoneToday(this, index)) {
+        if (done) {
+            val doneLabel = TextView(this)
+            doneLabel.text = "✓ Hecho hoy"
+            doneLabel.textSize = 11f
+            doneLabel.setTextColor(getColor(R.color.green_dim))
+            val lpDone = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            lpDone.topMargin = dp(8)
+            box.addView(doneLabel, lpDone)
+        } else if (index == Store.mainZone(this)) {
             val badge = TextView(this)
             badge.text = "Recomendado hoy"
             badge.textSize = 11f
