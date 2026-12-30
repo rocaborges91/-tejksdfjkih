@@ -44,7 +44,7 @@ object Store {
         zoneLog(c).contains("${LocalDate.now()}:$zone")
 
     /** Registra la sesión de una zona hoy. Devuelve false si ya estaba registrada. */
-    fun complete(c: Context, zone: Int): Boolean {
+    fun complete(c: Context, zone: Int, done: Int = 0, total: Int = 0, secs: Int = 0): Boolean {
         val today = LocalDate.now()
         val key = "$today:$zone"
         val log = HashSet<String>(zoneLog(c))
@@ -66,10 +66,37 @@ object Store {
                 .putStringSet("days", days)
         }
         editor.putStringSet("zlog", log)
+            .putString("det_$key", "$done,$total,$secs")
             .putInt("lastZone", zone)
             .putLong("lastTs", System.currentTimeMillis())
             .apply()
         return true
+    }
+
+    /** Zonas entrenadas en una fecha. */
+    fun zonesOn(c: Context, date: LocalDate): List<Int> {
+        val prefix = "$date:"
+        val result = ArrayList<Int>()
+        for (entry in zoneLog(c)) {
+            if (entry.startsWith(prefix)) {
+                val z = entry.substring(prefix.length).toIntOrNull()
+                if (z != null) result.add(z)
+            }
+        }
+        result.sort()
+        return result
+    }
+
+    /** Detalle de una sesión: (ejercicios hechos, total, segundos) o null si no hay. */
+    fun detail(c: Context, date: LocalDate, zone: Int): Triple<Int, Int, Int>? {
+        val raw = sp(c).getString("det_$date:$zone", null) ?: return null
+        val p = raw.split(",")
+        if (p.size != 3) return null
+        val a = p[0].toIntOrNull()
+        val b = p[1].toIntOrNull()
+        val d = p[2].toIntOrNull()
+        if (a == null || b == null || d == null) return null
+        return Triple(a, b, d)
     }
 
     fun lastZone(c: Context): Int = sp(c).getInt("lastZone", -1)
@@ -93,6 +120,29 @@ object Store {
 
     fun setMainZone(c: Context, value: Int) {
         sp(c).edit().putInt("mainZone", value).apply()
+    }
+
+    /** Reto diario: type = "push" (flexiones) o "plyo" (pliometría). */
+    fun challengeDays(c: Context, type: String): Set<LocalDate> {
+        val result = HashSet<LocalDate>()
+        val stored = sp(c).getStringSet("chal_$type", null)
+        if (stored != null) {
+            for (s in stored) result.add(LocalDate.parse(s))
+        }
+        return result
+    }
+
+    fun challengeDoneToday(c: Context, type: String): Boolean =
+        challengeDays(c, type).contains(LocalDate.now())
+
+    /** Marca un día del reto. Devuelve false si ya estaba marcado. */
+    fun markChallenge(c: Context, type: String, date: LocalDate = LocalDate.now()): Boolean {
+        val set = HashSet<String>()
+        val stored = sp(c).getStringSet("chal_$type", null)
+        if (stored != null) set.addAll(stored)
+        val isNew = set.add(date.toString())
+        if (isNew) sp(c).edit().putStringSet("chal_$type", set).apply()
+        return isNew
     }
 
     fun hour(c: Context): Int = sp(c).getInt("hour", 19)

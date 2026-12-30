@@ -2,6 +2,7 @@ package com.tendondiario.app
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.TimePickerDialog
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -19,6 +20,7 @@ import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.Switch
 import android.widget.TextView
+import android.widget.Toast
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
@@ -33,6 +35,7 @@ class MainActivity : Activity() {
     private lateinit var lastChip: TextView
     private lateinit var streakChip: TextView
     private lateinit var zoneGrid: GridLayout
+    private lateinit var btnChallenge: Button
 
     private lateinit var historyStats: TextView
     private lateinit var monthText: TextView
@@ -43,7 +46,10 @@ class MainActivity : Activity() {
 
     private lateinit var timeText: TextView
 
+    private lateinit var dayDetail: LinearLayout
+
     private var shownMonth: YearMonth = YearMonth.now()
+    private var selectedDate: LocalDate = LocalDate.now()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -76,9 +82,14 @@ class MainActivity : Activity() {
         recentList = findViewById(R.id.recentList)
         badgeList = findViewById(R.id.badgeList)
         timeText = findViewById(R.id.timeText)
+        dayDetail = findViewById(R.id.dayDetail)
 
         findViewById<Button>(R.id.btnTrain).setOnClickListener {
-            openRoutine(Store.mainZone(this))
+            showTrainDialog()
+        }
+        btnChallenge = findViewById(R.id.btnChallenge)
+        btnChallenge.setOnClickListener {
+            startActivity(Intent(this, ChallengeActivity::class.java))
         }
         findViewById<Button>(R.id.btnPrevMonth).setOnClickListener {
             shownMonth = shownMonth.minusMonths(1)
@@ -163,9 +174,41 @@ class MainActivity : Activity() {
     }
 
     private fun openRoutine(zone: Int) {
+        openRoutines(intArrayOf(zone))
+    }
+
+    private fun openRoutines(zones: IntArray) {
         val i = Intent(this, RoutineActivity::class.java)
-        i.putExtra("zone", zone)
+        i.putExtra("zones", zones)
         startActivity(i)
+    }
+
+    /** Menú para elegir uno o varios grupos tendinosos a entrenar hoy. */
+    private fun showTrainDialog() {
+        val count = Routines.all.size
+        val labels = Array(count) { i ->
+            val done = if (Store.doneZoneToday(this, i)) "   ✓ hecho hoy" else ""
+            Routines.all[i].emoji + "  " + Routines.all[i].name + done
+        }
+        val checked = BooleanArray(count)
+        val main = Store.mainZone(this)
+        if (!Store.doneZoneToday(this, main)) checked[main] = true
+
+        AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+            .setTitle("¿Qué tendones entrenamos hoy?")
+            .setMultiChoiceItems(labels, checked) { _, which, isChecked ->
+                checked[which] = isChecked
+            }
+            .setPositiveButton("Continuar") { _, _ ->
+                val zones = Routines.all.indices.filter { checked[it] }.toIntArray()
+                if (zones.isEmpty()) {
+                    Toast.makeText(this, "Elige al menos una zona", Toast.LENGTH_SHORT).show()
+                } else {
+                    openRoutines(zones)
+                }
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
     }
 
     private fun refreshAll() {
@@ -195,6 +238,15 @@ class MainActivity : Activity() {
 
     private fun refreshHome() {
         lastChip.text = lastSessionText()
+        val pushDone = Store.challengeDoneToday(this, "push")
+        val plyoDone = Store.challengeDoneToday(this, "plyo")
+        val status = when {
+            pushDone && plyoDone -> "Hoy: Flexiones ✓ · Pliometría ✓"
+            pushDone -> "Hoy: Flexiones ✓"
+            plyoDone -> "Hoy: Pliometría ✓"
+            else -> "Hoy: pendiente"
+        }
+        btnChallenge.text = "¿Realizaste el reto diario hoy?\n" + status
         val streak = Store.currentStreak(this)
         val unit = if (streak == 1) "día seguido" else "días seguidos"
         val today = if (Store.doneToday(this)) "  ·  Hoy: listo ✓" else ""
@@ -324,20 +376,104 @@ class MainActivity : Activity() {
         for (d in 1..shownMonth.lengthOfMonth()) {
             val date = shownMonth.atDay(d)
             val cell = calendarCell(d.toString())
-            if (date in days) {
-                cell.setBackgroundResource(R.drawable.day_done)
+            val isDone = date in days
+            val isSelected = date == selectedDate
+            if (isDone) {
                 cell.setTextColor(Color.WHITE)
                 doneInMonth++
-            } else if (date == today) {
-                cell.setBackgroundResource(R.drawable.day_today)
+            }
+            when {
+                isDone && isSelected -> cell.setBackgroundResource(R.drawable.day_done_selected)
+                isDone -> cell.setBackgroundResource(R.drawable.day_done)
+                isSelected -> cell.setBackgroundResource(R.drawable.day_selected)
+                date == today -> cell.setBackgroundResource(R.drawable.day_today)
+            }
+            cell.setOnClickListener {
+                selectedDate = date
+                buildCalendar()
             }
             calendarGrid.addView(cell)
         }
         calendarSummary.text = "Días entrenados este mes: $doneInMonth"
+        buildDayDetail()
 
         historyStats.text = "🔥 Racha actual: ${Store.currentStreak(this)}     " +
             "🏆 Mejor racha: ${Store.bestStreak(this)}     " +
             "📅 Días entrenados: ${Store.totalSessions(this)}"
+    }
+
+    private fun longDate(d: LocalDate): String {
+        val es = Locale("es")
+        val dow = d.dayOfWeek.getDisplayName(TextStyle.FULL, es).replaceFirstChar { it.uppercase() }
+        val month = d.month.getDisplayName(TextStyle.FULL, es)
+        return "$dow ${d.dayOfMonth} de $month de ${d.year}"
+    }
+
+    /** Muestra qué se entrenó en el día seleccionado del calendario. */
+    private fun buildDayDetail() {
+        dayDetail.removeAllViews()
+        val d = selectedDate
+        val today = LocalDate.now()
+
+        val title = TextView(this)
+        title.text = longDate(d)
+        title.textSize = 15f
+        title.setTextColor(getColor(R.color.text))
+        title.setTypeface(title.typeface, android.graphics.Typeface.BOLD)
+        dayDetail.addView(title)
+
+        val zones = Store.zonesOn(this, d)
+        val trained = Store.allDays(this).contains(d)
+
+        if (zones.isNotEmpty()) {
+            val ok = TextView(this)
+            ok.text = "✓ Entrenaste este día"
+            ok.textSize = 14f
+            ok.setTextColor(getColor(R.color.green_light))
+            ok.setPadding(0, dp(6), 0, dp(4))
+            dayDetail.addView(ok)
+
+            for (z in zones) {
+                if (z !in Routines.all.indices) continue
+                val info = Store.detail(this, d, z)
+                var line = Routines.all[z].emoji + "  " + Routines.all[z].name
+                if (info != null && info.second > 0) {
+                    line += " — ${info.first} de ${info.second} ejercicios"
+                    if (info.third > 0) {
+                        line += " · ${maxOf(1, info.third / 60)} min"
+                    }
+                }
+                val tv = TextView(this)
+                tv.text = line
+                tv.textSize = 14f
+                tv.setTextColor(getColor(R.color.text))
+                tv.setPadding(0, dp(3), 0, dp(3))
+                dayDetail.addView(tv)
+            }
+        } else {
+            val msg = TextView(this)
+            msg.textSize = 14f
+            msg.setPadding(0, dp(6), 0, 0)
+            when {
+                trained -> {
+                    msg.text = "✓ Entrenaste este día (registro anterior, sin detalle de zonas)"
+                    msg.setTextColor(getColor(R.color.green_light))
+                }
+                d.isAfter(today) -> {
+                    msg.text = "Este día aún no llega."
+                    msg.setTextColor(getColor(R.color.muted))
+                }
+                d == today -> {
+                    msg.text = "Hoy aún no registras entrenamiento."
+                    msg.setTextColor(getColor(R.color.muted))
+                }
+                else -> {
+                    msg.text = "Sin entrenamiento registrado."
+                    msg.setTextColor(getColor(R.color.muted))
+                }
+            }
+            dayDetail.addView(msg)
+        }
     }
 
     private fun buildRecent() {
