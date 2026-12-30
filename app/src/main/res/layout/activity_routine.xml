@@ -29,9 +29,9 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
             android:layout_weight="1"
-            android:text="Rutina"
+            android:text="Entrenamiento de hoy"
             android:textColor="@color/text"
-            android:textSize="26sp"
+            android:textSize="24sp"
             android:textStyle="bold" />
     </LinearLayout>
 
@@ -41,7 +41,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
         android:text=""
-        android:textColor="@color/muted"
+        android:textColor="@color/green_light"
         android:textSize="14sp" />
 
     <ScrollView
@@ -51,31 +51,32 @@
         android:layout_weight="1">
 
         <LinearLayout
-            android:id="@+id/exerciseList"
+            android:id="@+id/zonesContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/card_bg"
-            android:orientation="vertical"
-            android:padding="12dp" />
+            android:orientation="vertical" />
     </ScrollView>
 
     <Button
-        android:id="@+id/btnComplete"
+        android:id="@+id/btnStart"
         android:layout_width="match_parent"
-        android:layout_height="60dp"
+        android:layout_height="64dp"
         android:layout_marginTop="12dp"
         android:background="@drawable/btn_gradient"
-        android:text="Completar sesión de hoy"
+        android:text="▶  Iniciar entrenamiento"
         android:textAllCaps="false"
         android:textColor="#FFFFFF"
-        android:textSize="18sp"
+        android:textSize="17sp"
         android:textStyle="bold" />
 
-    <TextView
+    <Button
+        android:id="@+id/btnManual"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="Ejercicios de ejemplo: confírmalos con tu kinesiólogo o fisioterapeuta."
+        android:layout_marginTop="4dp"
+        android:background="@android:color/transparent"
+        android:text="Marcar ejercicios manualmente"
+        android:textAllCaps="false"
         android:textColor="@color/muted"
-        android:textSize="12sp" />
+        android:textSize="14sp" />
 </LinearLayout>
