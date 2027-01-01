@@ -36,6 +36,7 @@ class MainActivity : Activity() {
     private lateinit var streakChip: TextView
     private lateinit var zoneGrid: GridLayout
     private lateinit var btnChallenge: Button
+    private lateinit var challengeBadge: TextView
 
     private lateinit var historyStats: TextView
     private lateinit var monthText: TextView
@@ -88,6 +89,7 @@ class MainActivity : Activity() {
             showTrainDialog()
         }
         btnChallenge = findViewById(R.id.btnChallenge)
+        challengeBadge = findViewById(R.id.challengeBadge)
         btnChallenge.setOnClickListener {
             startActivity(Intent(this, ChallengeActivity::class.java))
         }
@@ -240,13 +242,12 @@ class MainActivity : Activity() {
         lastChip.text = lastSessionText()
         val pushDone = Store.challengeDoneToday(this, "push")
         val plyoDone = Store.challengeDoneToday(this, "plyo")
-        val status = when {
-            pushDone && plyoDone -> "Hoy: Flexiones ✓ · Pliometría ✓"
-            pushDone -> "Hoy: Flexiones ✓"
-            plyoDone -> "Hoy: Pliometría ✓"
-            else -> "Hoy: pendiente"
+        challengeBadge.text = when {
+            pushDone && plyoDone -> "2 retos ✓"
+            pushDone -> "Flexiones ✓"
+            plyoDone -> "Pliometría ✓"
+            else -> "⏳ Pendiente"
         }
-        btnChallenge.text = "¿Realizaste el reto diario hoy?\n" + status
         val streak = Store.currentStreak(this)
         val unit = if (streak == 1) "día seguido" else "días seguidos"
         val today = if (Store.doneToday(this)) "  ·  Hoy: listo ✓" else ""
@@ -361,7 +362,7 @@ class MainActivity : Activity() {
         val days = Store.allDays(this)
         val today = LocalDate.now()
 
-        for (letter in listOf("L", "M", "M", "J", "V", "S", "D")) {
+        for (letter in listOf("L", "M", "X", "J", "V", "S", "D")) {
             val h = calendarCell(letter)
             h.setTextColor(getColor(R.color.muted))
             calendarGrid.addView(h)

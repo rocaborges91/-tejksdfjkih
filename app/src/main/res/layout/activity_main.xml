@@ -78,18 +78,41 @@
                         android:textSize="17sp"
                         android:textStyle="bold" />
 
-                    <Button
-                        android:id="@+id/btnChallenge"
+                    <FrameLayout
                         android:layout_width="0dp"
                         android:layout_height="120dp"
                         android:layout_marginStart="6dp"
-                        android:layout_weight="1"
-                        android:background="@drawable/btn_gradient_challenge"
-                        android:text="¿Realizaste el reto diario hoy?"
-                        android:textAllCaps="false"
-                        android:textColor="#FFFFFF"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
+                        android:layout_weight="1">
+
+                        <Button
+                            android:id="@+id/btnChallenge"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:background="@drawable/btn_gradient_challenge"
+                            android:gravity="top|center_horizontal"
+                            android:paddingTop="24dp"
+                            android:text="Reto Diario Hoy"
+                            android:textAllCaps="false"
+                            android:textColor="#FFFFFF"
+                            android:textSize="18sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/challengeBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="bottom|center_horizontal"
+                            android:layout_marginBottom="16dp"
+                            android:background="@drawable/badge_dark_bg"
+                            android:paddingBottom="5dp"
+                            android:paddingEnd="12dp"
+                            android:paddingStart="12dp"
+                            android:paddingTop="5dp"
+                            android:text="⏳ Pendiente"
+                            android:textColor="#FFFFFF"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </FrameLayout>
                 </LinearLayout>
 
                 <TextView

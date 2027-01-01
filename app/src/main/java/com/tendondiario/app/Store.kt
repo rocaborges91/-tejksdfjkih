@@ -145,6 +145,31 @@ object Store {
         return isNew
     }
 
+    /** Quita la marca de un día del reto. */
+    fun unmarkChallenge(c: Context, type: String, date: LocalDate = LocalDate.now()) {
+        val set = HashSet<String>()
+        val stored = sp(c).getStringSet("chal_$type", null)
+        if (stored != null) set.addAll(stored)
+        if (set.remove(date.toString())) {
+            sp(c).edit().putStringSet("chal_$type", set).apply()
+        }
+    }
+
+    /** Días seguidos con al menos un reto (flexiones o pliometría). */
+    fun challengeStreak(c: Context): Int {
+        val days = HashSet<LocalDate>()
+        days.addAll(challengeDays(c, "push"))
+        days.addAll(challengeDays(c, "plyo"))
+        var d = LocalDate.now()
+        if (!days.contains(d)) d = d.minusDays(1)
+        var n = 0
+        while (days.contains(d)) {
+            n++
+            d = d.minusDays(1)
+        }
+        return n
+    }
+
     fun hour(c: Context): Int = sp(c).getInt("hour", 19)
     fun minute(c: Context): Int = sp(c).getInt("minute", 0)
     fun setTime(c: Context, h: Int, m: Int) {
